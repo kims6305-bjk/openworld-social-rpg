@@ -1,0 +1,16 @@
+[Unit]
+Description=Medici Openworld Social RPG
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/openworld-social-rpg
+Environment=PORT=8080
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

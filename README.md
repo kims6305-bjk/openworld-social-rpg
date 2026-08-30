@@ -88,25 +88,103 @@ Vercel은 **정적 사이트 + 짧은 서버리스 함수**용입니다. 이 게
 
 ---
 
-### 2) Oracle Cloud (영구 무료 VPS)
+### 2) Oracle Cloud (영구 무료 VPS) — 상세 가이드
 
-슬립 없이 24/7, ARM 4코어·24GB RAM **영구 무료**. 대신 SSH로 직접 설정해야 합니다.
+슬립 없음 · 고정 IP · WebSocket 지원 · **Always Free는 $0**
 
-1. [Oracle Cloud](https://cloud.oracle.com) 가입 (카드 인증만, Always Free는 과금 없음)
-2. **VM.Standard.A1.Flex** (Always Free) Ubuntu VM 생성
-3. **Reserved Public IP** 할당 (재부팅해도 IP 고정)
-4. 보안 목록에서 포트 **8080** (또는 80/443) 개방
-5. VM에서:
+카드는 **본인 확인용**이며, Always Free 리소스만 쓰면 과금되지 않습니다.
+
+#### A. Oracle 가입 & VM 만들기
+
+1. https://cloud.oracle.com → **Sign Up**
+2. 국가/이름/이메일/카드 입력 (Always Free 한도 내면 청구 없음)
+3. 로그인 → **Create a VM instance**
+
+| 항목 | 설정 |
+|------|------|
+| Name | `medici-rpg` |
+| Image | **Ubuntu 22.04** 또는 24.04 |
+| Shape | **VM.Standard.A1.Flex** (Ampere, **Always Free-eligible**) |
+| OCPU / Memory | **2 OCPU, 12 GB** (게임 서버에 충분; 전부 4/24 써도 무료) |
+| Networking | Public IPv4 **Create new reserved public IP** ← 고정 IP |
+| SSH keys | **Generate a key pair** → `.key` 파일 **반드시 저장** |
+
+4. **Create**
+
+> **Out of capacity** 오류가 나면 리전을 바꿔 다시 시도 (예: Seoul 실패 → Tokyo / Osaka).
+
+#### B. 방화벽(Oracle 콘솔) — 포트 8080 열기
+
+VM만 만들면 외부에서 접속이 **막혀 있습니다**. Oracle VCN 방화벽 설정이 필요합니다.
+
+1. VM 상세 → **Primary VNIC** → 서브넷/VCN 이름 클릭
+2. **Security Lists** → **Default Security List**
+3. **Add Ingress Rules**:
+
+| Source CIDR | IP Protocol | Destination Port |
+|-------------|-------------|------------------|
+| `0.0.0.0/0` | TCP | `8080` |
+
+(SSH용으로 `22` 포트도 본인 IP만 열어 두는 것을 권장)
+
+#### C. VM 접속 (Windows)
+
+PowerShell에서 (키 파일 경로·IP는 본인 값으로):
+
+```powershell
+ssh -i "C:\Users\bjkim\Downloads\ssh-key-2026-08-30.key" ubuntu@123.456.789.012
+```
+
+Oracle 콘솔 → VM → **Public IP address** 확인.
+
+#### D. 게임 서버 설치 (자동 스크립트)
+
+VM에 접속한 뒤:
 
 ```bash
 git clone https://github.com/kims6305-bjk/openworld-social-rpg.git
 cd openworld-social-rpg
-npm install && npm run build
-PORT=8080 npm start
+bash scripts/oracle-setup.sh
 ```
 
-`systemd`로 등록하면 재부팅 후에도 자동 실행됩니다.  
-도메인이 있으면 Cloudflare Tunnel로 `game.내도메인.com` 연결 가능 (무료).
+스크립트가 Node.js 설치 → 빌드 → **systemd** 등록 → 재부팅 후에도 자동 실행까지 처리합니다.
+
+상태 확인:
+
+```bash
+sudo systemctl status medici-rpg
+curl http://localhost:8080/health
+```
+
+#### E. 접속 주소 (친구에게 공유)
+
+```
+http://VM_PUBLIC_IP:8080
+```
+
+예: `http://123.456.789.012:8080`
+
+- IP는 **Reserved Public IP**라 재부팅해도 **변하지 않음**
+- PC 끄거나 터널 필요 없음
+- HTTPS는 없음 (HTTP). 도메인이 있으면 Cloudflare로 무료 HTTPS 가능
+
+#### F. 코드 업데이트 후 재배포
+
+```bash
+cd ~/openworld-social-rpg
+git pull origin main
+npm ci && npm run build
+sudo systemctl restart medici-rpg
+```
+
+#### 문제 해결
+
+| 증상 | 해결 |
+|------|------|
+| SSH 접속 안 됨 | 키 경로·IP 확인, Security List에 22번 포트 |
+| 사이트 안 열림 | Security List **8080** 확인, `sudo systemctl status medici-rpg` |
+| ARM VM 생성 실패 | 다른 리전 시도 |
+| WebSocket만 안 됨 | `http://IP:8080` 으로 접속 (https 아님) |
 
 ---
 
