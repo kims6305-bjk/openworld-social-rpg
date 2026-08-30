@@ -1,0 +1,10 @@
+# Render 배포 — 고정 URL: https://openworld-social-rpg.onrender.com
+# Dashboard → New → Blueprint → 이 저장소 연결
+services:
+  - type: web
+    name: openworld-social-rpg
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /

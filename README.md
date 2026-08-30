@@ -52,3 +52,25 @@ npm start
 | 변수 | 기본값 | 설명 |
 |------|--------|------|
 | `PORT` | `8080` | 서버 포트 |
+
+## 고정 URL로 배포 (Render, 권장)
+
+임시 터널(Cloudflare quick tunnel, localtunnel)은 **재시작할 때마다 주소가 바뀝니다.**  
+친구와 계속 같은 주소로 접속하려면 Render에 배포하세요.
+
+**고정 주소:** `https://openworld-social-rpg.onrender.com`
+
+### 1회 설정
+
+1. [Render](https://render.com) 가입 (GitHub 연동)
+2. **New → Blueprint**
+3. 저장소 `kims6305-bjk/openworld-social-rpg` 선택
+4. `render.yaml` 적용 확인 후 **Apply**
+
+배포가 끝나면 위 URL로 접속합니다. GitHub에 push할 때마다 자동 재배포됩니다.
+
+### 참고
+
+- 무료 플랜은 **15분 미접속 시 슬립** → 첫 접속 시 30초~1분 정도 깨어남
+- WebSocket 멀티플레이어(`/ws`) 지원
+- 커스텀 도메인은 Render Dashboard → Settings → Custom Domains에서 연결 가능
