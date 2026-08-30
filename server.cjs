@@ -28,6 +28,10 @@ const server = http.createServer((req, res) => {
   let urlPath;
   try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch (e) { urlPath = '/'; }
   if (urlPath === '/ws') return; // WebSocket 업그레이드는 아래에서 처리
+  if (urlPath === '/health') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('ok');
+  }
 
   let file = path.normalize(path.join(DIST, urlPath === '/' ? 'index.html' : urlPath));
   if (!file.startsWith(DIST)) { res.writeHead(403); return res.end('forbidden'); }
@@ -104,6 +108,6 @@ wss.on('connection', (ws) => {
   });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`Medici RPG server on http://0.0.0.0:${PORT}  (game + relay, capacity ${MAX_PLAYERS})`);
 });
