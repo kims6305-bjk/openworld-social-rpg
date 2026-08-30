@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenWorld Social RPG</title>
+  <script>
+    // 부팅 에러 수집 (콘솔에서 __bootErrors 로 확인)
+    window.__bootErrors = [];
+    window.addEventListener('error', e => { window.__bootErrors.push(String(e.message || e.type) + (e.error && e.error.stack ? ' || ' + String(e.error.stack).split('\n').slice(0, 2).join(' / ') : '')); }, true);
+    window.addEventListener('unhandledrejection', e => { window.__bootErrors.push('rej: ' + ((e.reason && e.reason.message) || e.reason)); });
+  </script>
+  <style>
+    html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; }
+    #app { width:100%; height:100%; display:block; }
+    #hud { position:fixed; top:10px; left:10px; color:#fff; font:12px/1.5 monospace; z-index:10; pointer-events:none; background:rgba(0,0,0,.55); padding:8px 12px; border-radius:8px; border:1px solid #333;}
+    #minimap { position:fixed; bottom:10px; right:10px; width:160px; height:160px; background:rgba(0,0,0,.6); border:1px solid #444; border-radius:8px; z-index:10; overflow:hidden;}
+    #minimap canvas { width:100%; height:100%; border-radius:8px; }
+    #debug { position:fixed; bottom:176px; left:10px; color:#fff; font:11px/1.4 monospace; z-index:10; pointer-events:none; background:rgba(0,0,0,.55); padding:6px 10px; border-radius:8px; border:1px solid #333;}
+    #sidebar { position:fixed; top:10px; right:10px; width:230px; max-height:calc(100vh - 24px); overflow-y:auto; background:rgba(0,0,0,.65); border:1px solid #444; border-radius:8px; z-index:10; color:#fff; font:12px/1.5 monospace; padding:10px; backdrop-filter:blur(6px);}
+    #sidebar h3 { margin:0 0 6px; font-size:13px; color:#FFD54F; }
+    #sidebar .slot { background:rgba(255,255,255,.08); border:1px solid #555; border-radius:4px; padding:4px 6px; margin:3px 0; }
+    #sidebar .slot.clickable { cursor:pointer; }
+    #sidebar .slot.clickable:hover { background:rgba(255,213,79,.18); border-color:#FFD54F; }
+    #statusBars { position:fixed; top:10px; left:50%; transform:translateX(-50%); width:300px; z-index:10; font:11px/1.4 monospace; color:#fff; text-shadow:0 1px 2px #000; }
+    .bar { width:100%; height:12px; background:rgba(0,0,0,.6); border:1px solid #444; border-radius:6px; overflow:hidden; margin-top:3px; }
+    .bar > div { height:100%; transition:width .15s; }
+    #hpFill { background:linear-gradient(#ef5350,#b71c1c); width:100%; }
+    #mpFill { background:linear-gradient(#42a5f5,#0d47a1); width:100%; }
+    #xpFill { background:linear-gradient(#ffd54f,#ff8f00); width:0%; }
+    #xpBar { height:6px; }
+    #charLabel { text-align:center; margin-bottom:2px; }
+    #skillbar { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:5px; z-index:10; }
+    .skill { width:52px; height:52px; background:rgba(0,0,0,.7); border:2px solid #555; border-radius:8px; color:#fff; font:10px/1.2 monospace; text-align:center; position:relative; overflow:hidden; user-select:none; }
+    .skill .k { position:absolute; top:1px; left:4px; color:#FFD54F; font-weight:bold; }
+    .skill .cd { position:absolute; inset:0; background:rgba(0,0,0,.75); color:#fff; font:bold 16px/52px monospace; display:none; }
+    .skill .nm { margin-top:16px; padding:0 2px; }
+    .skill .mp { position:absolute; bottom:1px; right:4px; color:#64B5F6; }
+    .skill.locked { opacity:.35; }
+    .pageTag { position:absolute; top:-20px; left:0; color:#9e9e9e; font:10px monospace; }
+    .skill.ready { border-color:#FFD54F; box-shadow:0 0 6px rgba(255,213,79,.6); }
+    #chatbox { position:fixed; bottom:72px; left:50%; transform:translateX(-50%); width:400px; max-height:160px; background:rgba(0,0,0,.7); border:1px solid #444; border-radius:8px; z-index:10; color:#fff; font:12px/1.5 monospace; padding:8px; overflow-y:auto; backdrop-filter:blur(6px);}
+    #chatbox .msg { margin:2px 0; padding:2px 4px; border-radius:3px; }
+    #chatbox .msg.system { color:#aaa; font-style:italic; }
+    #chatbox .msg.player { color:#FFD54F; }
+    #chatbox .inputline { display:flex; gap:4px; margin-top:4px; }
+    #chatbox input { flex:1; background:rgba(255,255,255,.1); border:1px solid #555; border-radius:4px; color:#fff; padding:4px 6px; font:12px monospace; outline:none; }
+    #chatbox button { background:#FFD54F; color:#000; border:none; border-radius:4px; padding:4px 8px; font:12px monospace; cursor:pointer; font-weight:bold; }
+    #participants { position:fixed; top:110px; left:10px; z-index:20; display:flex; flex-direction:column; gap:6px; pointer-events:none; }
+    #screenShareArea { position:fixed; bottom:10px; left:10px; z-index:20; display:flex; flex-direction:column; gap:6px; pointer-events:auto; }
+    .pwrap { position:relative; width:320px; height:180px; background:#000; border:1px solid #555; border-radius:6px; overflow:hidden; cursor:grab; }
+    .pwrap:active { cursor:grabbing; }
+    .pwrap video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
+    .pid { position:absolute; bottom:2px; left:6px; color:#FFD54F; font:10px monospace; pointer-events:none; }
+    .pwrap .resize { position:absolute; right:0; bottom:0; width:14px; height:14px; cursor:nwse-resize; background:linear-gradient(135deg, transparent 50%, #FFD54F 50%); border-radius:0 0 6px 0; }
+    /* 직업 선택 오버레이 */
+    #classSelect { position:fixed; inset:0; background:rgba(5,8,18,.94); z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; }
+    #classSelect h1 { font-size:26px; margin:0 0 6px; color:#FFD54F; letter-spacing:2px; }
+    #classSelect p { margin:0 0 24px; color:#9e9e9e; font:13px monospace; }
+    #classCards { display:flex; gap:16px; }
+    .ccard { width:170px; padding:18px 14px; background:rgba(255,255,255,.06); border:2px solid #444; border-radius:12px; cursor:pointer; text-align:center; transition:transform .12s, border-color .12s; }
+    .ccard:hover { transform:translateY(-6px); }
+    .ccard .emblem { width:64px; height:64px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; }
+    .ccard h2 { margin:0 0 6px; font-size:18px; }
+    .ccard .stats { font:11px/1.6 monospace; color:#bbb; }
+    .ccard .desc { font-size:11px; color:#9e9e9e; margin-top:8px; }
+    .topbtns { position:fixed; top:10px; left:320px; z-index:21; display:flex; gap:6px; }
+    .topbtns button { background:#FFD54F; color:#000; border:none; border-radius:4px; padding:6px 10px; font:bold 12px monospace; cursor:pointer; }
+    #toast { position:fixed; top:90px; left:50%; transform:translateX(-50%); z-index:50; background:rgba(0,0,0,.85); color:#FFD54F; font:bold 14px monospace; padding:10px 22px; border-radius:8px; border:1px solid #FFD54F; display:none; pointer-events:none; }
+    /* NPC 상호작용 */
+    #interactPrompt { position:fixed; bottom:200px; left:50%; transform:translateX(-50%); z-index:30; background:rgba(20,14,6,.9); color:#FFD54F; font:bold 13px monospace; padding:7px 16px; border-radius:6px; border:1px solid #FFD54F; display:none; pointer-events:none; }
+    #dialogueBox { position:fixed; bottom:78px; left:50%; transform:translateX(-50%); width:520px; max-height:44vh; overflow-y:auto; z-index:60; display:none; background:linear-gradient(#2a2118,#1d1710); color:#f0e6d2; border:2px solid #8a6a45; border-radius:10px; padding:14px 16px; font:13px/1.7 monospace; box-shadow:0 6px 30px rgba(0,0,0,.7); }
+    #dlgName { color:#FFD54F; font-weight:bold; font-size:15px; border-bottom:1px solid #5a4a30; padding-bottom:6px; margin-bottom:8px; }
+    #dlgText { margin-bottom:10px; }
+    .dlgCard { background:rgba(255,213,79,.07); border:1px solid #5a4a30; border-radius:8px; padding:10px 12px; margin:8px 0; }
+    .dlgCard.main { border-color:#FFD54F; background:rgba(255,213,79,.12); box-shadow:0 0 8px rgba(255,213,79,.15); }
+    .dlgCard.done { border-color:#4a6a3a; }
+    .dqTitle { color:#FFD54F; font-weight:bold; margin-bottom:4px; }
+    .dqIntro { color:#d8cdb8; }
+    .dqReward { color:#a5d6a7; font-size:12px; margin:6px 0; }
+    .dlgBtn { background:#FFD54F; color:#241a08; border:none; border-radius:5px; padding:5px 14px; font:bold 12px monospace; cursor:pointer; }
+    .dlgBtn:hover { background:#ffe57f; }
+    /* 퀘스트 팝업 */
+    #questModal { position:fixed; inset:0; background:rgba(5,8,18,.7); z-index:80; display:none; align-items:center; justify-content:center; }
+    #qmBox { width:560px; max-width:92vw; max-height:80vh; overflow-y:auto; background:linear-gradient(#2a2118,#1d1710); color:#f0e6d2; border:2px solid #8a6a45; border-radius:12px; padding:18px 20px; font:13px/1.7 monospace; box-shadow:0 10px 40px rgba(0,0,0,.8); }
+    #qmTitle { color:#FFD54F; font-size:17px; font-weight:bold; border-bottom:1px solid #5a4a30; padding-bottom:8px; margin-bottom:10px; }
+    #qmClose { background:transparent; color:#c8b890; border:1px solid #5a4a30; border-radius:5px; padding:4px 12px; font:12px monospace; cursor:pointer; }
+    #qmClose:hover { color:#FFD54F; border-color:#FFD54F; }
+    .shopRow { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #3a2f20; }
+    .dlgBtn.sm { padding:3px 10px; font-size:11px; }
+    /* 몬스터 정보판 */
+    #mobPlate { position:fixed; transform:translate(-50%,-100%); z-index:9; pointer-events:none; display:none;
+      background:rgba(0,0,0,.7); border:1px solid #666; border-radius:6px; padding:4px 10px; text-align:center; min-width:110px; }
+    #mobName { color:#FF8A80; font:bold 12px monospace; }
+    #mobLv { color:#ccc; font:10px monospace; }
+    .mobHp { width:100%; height:7px; background:#3a1010; border-radius:4px; overflow:hidden; margin:3px 0; }
+    #mobHpFill { height:100%; background:linear-gradient(#ef5350,#b71c1c); width:100%; }
+    /* 스킬북 */
+    #skillbookPanel { position:fixed; top:110px; left:10px; width:290px; max-height:52vh; overflow-y:auto; z-index:40; display:none;
+      background:linear-gradient(#2a2118,#1d1710); border:2px solid #8a6a45; border-radius:10px; padding:12px; color:#f0e6d2; font:12px/1.6 monospace; }
+    #sbGrid { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+    .sbSkill { display:flex; align-items:center; gap:8px; background:rgba(255,213,79,.07); border:1px solid #5a4a30; border-radius:8px; padding:6px 8px; cursor:grab; }
+    .sbSkill:hover { border-color:#FFD54F; }
+    .sbSkill img { width:36px; height:36px; border-radius:6px; }
+    .sbSkill .slotNo { margin-left:auto; color:#9e9e9e; font-size:11px; }
+    .skill.hasIcon { color:#fff; text-shadow:0 1px 2px #000; }
+    .skill .nm.iconed { margin-top:30px; font-size:9px; }
+    /* 성별 선택 */
+    #genderBar { display:flex; gap:10px; margin-bottom:18px; }
+    .genderBtn { background:rgba(255,255,255,.08); color:#bbb; border:2px solid #444; border-radius:8px; padding:8px 22px; font:bold 14px monospace; cursor:pointer; }
+    .genderBtn.selected { color:#FFD54F; border-color:#FFD54F; background:rgba(255,213,79,.12); }
+    #dlgClose { background:transparent; color:#c8b890; border:1px solid #5a4a30; border-radius:5px; padding:4px 12px; font:12px monospace; cursor:pointer; }
+    #dlgClose:hover { color:#FFD54F; border-color:#FFD54F; }
+  </style>
+  <script type="module" crossorigin src="/assets/index-Df1ZoZpX.js"></script>
+</head>
+<body>
+  <div id="hud">OpenWorld Social RPG</div>
+  <div id="debug">디버그</div>
+
+  <!-- 상태 바 (HP/MP/XP) -->
+  <div id="statusBars">
+    <div id="charLabel">—</div>
+    <div class="bar"><div id="hpFill"></div></div>
+    <div class="bar"><div id="mpFill"></div></div>
+    <div class="bar" id="xpBar"><div id="xpFill"></div></div>
+  </div>
+
+  <div id="participants"></div>
+  <div id="screenShareArea"></div>
+  <div id="minimap"><canvas id="minimapCanvas" width="160" height="160"></canvas></div>
+  <div class="topbtns">
+    <button id="meetingBtn">회의 참가</button>
+    <button id="shareBtn">화면공유</button>
+  </div>
+
+  <div id="sidebar">
+    <h3 style="color:#FFE082;">⭐ 메인 스토리</h3>
+    <div id="mainQuestSlot"></div>
+    <h3 style="margin-top:10px;">스탯</h3>
+    <div class="slot" id="statLine">—</div>
+    <h3 style="margin-top:10px;">장비 <span style="color:#888;font-weight:normal;">(클릭 시 해제)</span></h3>
+    <div id="equipSlots"></div>
+    <h3 style="margin-top:10px;">가방 <span style="color:#888;font-weight:normal;">(클릭 시 착용)</span></h3>
+    <div id="bagSlots"></div>
+    <div class="slot" id="goldSlot" style="color:#FFD54F;">소지금: 0G</div>
+    <h3 style="margin-top:10px;">퀘스트</h3>
+    <div id="questSlots"></div>
+  </div>
+
+  <div id="skillbar"></div>
+
+  <div id="chatbox">
+    <div class="msg system">* 채팅 시스템이 준비되었습니다. Enter로 입력</div>
+    <div class="msg system">* Tab으로 채팅/게임 포커스 전환</div>
+    <div class="inputline"><input id="chatInput" placeholder="메시지 입력..." /><button id="chatSend">전송</button></div>
+  </div>
+
+  <!-- 직업 선택 -->
+  <div id="classSelect">
+    <h1>OPENWORLD SOCIAL RPG</h1>
+    <p>직업을 선택하세요 — 30명의 모험가와 함께하는 마을</p>
+    <div id="classCards"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- 몬스터 정보판 -->
+  <div id="mobPlate">
+    <div id="mobName"></div>
+    <div class="mobHp"><div id="mobHpFill"></div></div>
+    <div id="mobLv"></div>
+  </div>
+
+  <!-- 스킬북 (K) -->
+  <div id="skillbookPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b style="color:#FFD54F;">📖 스킬북</b>
+      <button id="sbClose" style="background:none;border:none;color:#999;cursor:pointer;">✕</button>
+    </div>
+    <div style="color:#9e9e9e;font-size:11px;margin:4px 0;">스킬을 <b style="color:#FFD54F;">드래그</b>해서 아래 단축키 칸(1~8)에 놓으세요</div>
+    <div id="sbGrid"></div>
+  </div>
+
+  <!-- 퀘스트/메인 스토리 팝업 -->
+  <div id="questModal">
+    <div id="qmBox">
+      <div id="qmTitle"></div>
+      <div id="qmBody"></div>
+      <div style="text-align:right;margin-top:10px;"><button id="qmClose">닫기 (ESC)</button></div>
+    </div>
+  </div>
+
+  <!-- NPC 상호작용 -->
+  <div id="interactPrompt"></div>
+  <div id="dialogueBox">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img id="dlgPortrait" style="width:64px;height:64px;border-radius:50%;border:2px solid #8a6a45;object-fit:cover;display:none;" alt="" />
+      <div id="dlgName" style="flex:1;"></div>
+    </div>
+    <div id="dlgText"></div>
+    <div id="dlgQuest"></div>
+    <div style="text-align:right;"><button id="dlgClose">닫기 (E)</button></div>
+  </div>
+
+  <canvas id="app"></canvas>
+</body>
+</html>
