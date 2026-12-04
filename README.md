@@ -1,5 +1,7 @@
 # Openworld Social RPG (Medici)
 
+> **EN:** A Three.js open-world social RPG with WebSocket multiplayer and a single Node server.
+
 Three.js 기반 오픈월드 소셜 RPG. WebSocket 멀티플레이어와 통합 서버(`server.cjs`)를 포함합니다.
 
 ## 요구 사항
