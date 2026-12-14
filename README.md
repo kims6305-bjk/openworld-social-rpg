@@ -2,6 +2,10 @@
 
 > **EN:** A Three.js open-world social RPG with WebSocket multiplayer and a single Node server.
 
+> **TL;DR** — 무엇: Three.js로 만든 브라우저용 오픈월드 소셜 RPG(Medici)로, 게임 정적 파일과 WebSocket 멀티플레이어를 Node 서버 하나(`server.cjs`)가 함께 띄운다.
+> 대상: Node.js 18 이상으로 직접 서버를 띄워 친구와 같이 플레이하거나 고정 URL로 배포하려는 사람.
+> 핵심: `npm install && npm start` 후 `http://localhost:8080`으로 접속하면 되고, WebSocket을 계속 유지해야 해서 Vercel 단독 배포는 안 되며 Northflank·Oracle Cloud·Render 배포 절차가 정리돼 있다.
+
 Three.js 기반 오픈월드 소셜 RPG. WebSocket 멀티플레이어와 통합 서버(`server.cjs`)를 포함합니다.
 
 ## 요구 사항
@@ -202,3 +206,14 @@ sudo systemctl restart medici-rpg
 
 - **도메인 + Cloudflare Named Tunnel**: PC 켜 둘 때 `game.내도메인.com` 고정 (터널 무료)
 - **공유기 포트포워딩 + DuckDNS**: `http://mygame.duckdns.org:8080` (HTTPS 없음, PC 24시간 필요)
+
+## FAQ
+
+### Three.js 멀티플레이어 게임을 로컬에서 어떻게 실행하나?
+Node.js 18 이상에서 `npm install` 후 `npm start`를 실행하고 `http://localhost:8080`에 접속한다. 개발 중에는 `npm start`와 `npm run dev`(Vite, 5173)를 함께 띄운다.
+
+### Vercel에 배포할 수 있나?
+단독으로는 안 된다. Vercel은 정적 사이트와 짧은 서버리스 함수용인데 이 게임은 `server.cjs`가 WebSocket을 계속 유지해야 하므로, 슬립 없는 Northflank(권장)나 Oracle Cloud Always Free VM에 배포한다.
+
+### 친구에게 고정 주소로 공유하려면?
+Northflank에서 저장소 루트 `Dockerfile`로 배포하고 8080 포트를 열면 `*.code.run` 고정 URL이 생긴다. Oracle Cloud에서는 Reserved Public IP로 `http://VM_PUBLIC_IP:8080`을 공유하면 된다.
