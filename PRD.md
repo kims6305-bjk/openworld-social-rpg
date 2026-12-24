@@ -1,7 +1,7 @@
 # PRD — Medici: OpenWorld Social RPG (openworld-social-rpg)
 
 > 버전: v0.4 (메인 스토리 확정) · 2026-08-29
-> 위치: `C:\Users\bjkim\Desktop\game프로젝트\newgame` · 기술 상세는 **TRD.md**
+> 위치: `C:\Users\<user>\Desktop\game프로젝트\newgame` · 기술 상세는 **TRD.md**
 
 ## 1. 게임의 목적
 

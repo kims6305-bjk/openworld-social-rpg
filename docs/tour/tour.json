@@ -1,0 +1,223 @@
+{
+  "title": "브라우저에서 같이 하는 RPG",
+  "tagline": "서버 하나가 게임 파일을 보내고, 플레이어끼리의 움직임도 이어 준다",
+  "lang": "ko",
+  "zones": [
+    {
+      "id": "z0",
+      "name": "게임 재료"
+    },
+    {
+      "id": "z1",
+      "name": "내 화면"
+    },
+    {
+      "id": "z2",
+      "name": "주고받기"
+    },
+    {
+      "id": "z3",
+      "name": "서버"
+    },
+    {
+      "id": "z4",
+      "name": "다른 플레이어"
+    }
+  ],
+  "parts": [
+    {
+      "id": "world",
+      "zone": "z0",
+      "name": "3D 월드",
+      "does": "땅과 건물, 숲을 만든다",
+      "paths": [
+        "src/domain/scene_terrain.js",
+        "src/domain/world_decor.js"
+      ],
+      "outside": false
+    },
+    {
+      "id": "rules",
+      "zone": "z0",
+      "name": "전투와 성장",
+      "does": "직업·몬스터·장비·퀘스트 규칙을 정한다",
+      "paths": [
+        "src/domain/classes.js",
+        "src/domain/monsters.js",
+        "src/domain/equipment.js",
+        "src/domain/quest_system.js"
+      ],
+      "outside": false
+    },
+    {
+      "id": "game",
+      "zone": "z1",
+      "name": "게임 본체",
+      "does": "입력을 받아 움직이고 싸우고 화면을 그린다",
+      "paths": [
+        "src/main.js"
+      ],
+      "outside": false
+    },
+    {
+      "id": "net",
+      "zone": "z2",
+      "name": "멀티플레이 연결",
+      "does": "위치·스킬·채팅을 서버와 주고받는다",
+      "paths": [
+        "src/multiplayer.js"
+      ],
+      "outside": false
+    },
+    {
+      "id": "server",
+      "zone": "z3",
+      "name": "통합 서버",
+      "does": "게임 파일을 보내고 메시지를 나눠 준다. 정원 30명",
+      "paths": [
+        "server.cjs"
+      ],
+      "outside": false
+    },
+    {
+      "id": "friend",
+      "zone": "z4",
+      "name": "친구의 브라우저",
+      "does": "같은 게임을 켠 다른 사람의 화면",
+      "paths": [],
+      "outside": true
+    }
+  ],
+  "links": [
+    {
+      "from": "world",
+      "to": "game",
+      "says": "땅과 풍경",
+      "proof": {
+        "path": "src/main.js",
+        "quote": "const decor = buildWorldDecor(scene, getTerrainHeight);"
+      }
+    },
+    {
+      "from": "rules",
+      "to": "game",
+      "says": "몬스터와 스킬",
+      "proof": {
+        "path": "src/main.js",
+        "quote": "const def = MONSTERS[type];"
+      }
+    },
+    {
+      "from": "game",
+      "to": "net",
+      "says": "위치와 스킬",
+      "proof": {
+        "path": "src/main.js",
+        "quote": "sendPosition(playerState.x, playerState.z, playerParts.group.rotation.y);"
+      }
+    },
+    {
+      "from": "net",
+      "to": "server",
+      "says": "실시간 메시지",
+      "proof": {
+        "path": "src/multiplayer.js",
+        "quote": "ws = new WebSocket(`${wsProto}//${wsBase}/ws`);"
+      }
+    },
+    {
+      "from": "server",
+      "to": "friend",
+      "says": "움직임 전달",
+      "proof": {
+        "path": "server.cjs",
+        "quote": "const data = JSON.stringify({ type: 'pos', id: ws.id"
+      }
+    },
+    {
+      "from": "net",
+      "to": "friend",
+      "says": "화상 통화 연결",
+      "proof": {
+        "path": "src/multiplayer.js",
+        "quote": "const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "name": "같이 돌아다니기",
+      "beats": [
+        {
+          "part": "game",
+          "text": "캐릭터를 움직이면 0.1초마다 위치를 보낸다"
+        },
+        {
+          "part": "net",
+          "text": "위치를 실시간 메시지로 바꾼다"
+        },
+        {
+          "part": "server",
+          "text": "나를 뺀 모든 사람에게 나눠 준다"
+        },
+        {
+          "part": "friend",
+          "text": "친구 화면에서 내 캐릭터가 따라 움직인다"
+        }
+      ]
+    },
+    {
+      "name": "혼자 싸우기",
+      "beats": [
+        {
+          "part": "rules",
+          "text": "몬스터와 스킬, 보상 규칙을 불러온다"
+        },
+        {
+          "part": "game",
+          "text": "몬스터를 잡으면 경험치와 장비를 얻는다"
+        }
+      ]
+    }
+  ],
+  "built": {
+    "files": {
+      "server.cjs": {
+        "at": "server.cjs",
+        "id": "0f2dfac901f48bd82a1b346afcaad64a251db5a7"
+      },
+      "src/domain/classes.js": {
+        "at": "src/domain/classes.js",
+        "id": "47c3a61f21ef7ab2fc694678012f7aa50a520f8e"
+      },
+      "src/domain/equipment.js": {
+        "at": "src/domain/equipment.js",
+        "id": "c282a48bc96d8f17f9bf84251e3117cdd2d9d4b9"
+      },
+      "src/domain/monsters.js": {
+        "at": "src/domain/monsters.js",
+        "id": "ae493667a1cc048f777a5a068dce794bba74afce"
+      },
+      "src/domain/quest_system.js": {
+        "at": "src/domain/quest_system.js",
+        "id": "db4e82a01d358fe7a21d71de4ea40fea23b4359e"
+      },
+      "src/domain/scene_terrain.js": {
+        "at": "src/domain/scene_terrain.js",
+        "id": "ef6615c01138d7668be1fcf7b7c5caf9516c4d33"
+      },
+      "src/domain/world_decor.js": {
+        "at": "src/domain/world_decor.js",
+        "id": "25be638ac2510680a69069592f9139b21d6dcf7d"
+      },
+      "src/main.js": {
+        "at": "src/main.js",
+        "id": "3b6f6d293dcd920fe5730de5ef781c97c737a192"
+      },
+      "src/multiplayer.js": {
+        "at": "src/multiplayer.js",
+        "id": "f76613af90be34fe551a27d9a838dbf99db1a16e"
+      }
+    }
+  }
+}

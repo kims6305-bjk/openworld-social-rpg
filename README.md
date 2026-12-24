@@ -1,5 +1,7 @@
 # Openworld Social RPG (Medici)
 
+![openworld-social-rpg](docs/images/cover.png)
+
 > **EN:** A Three.js open-world social RPG with WebSocket multiplayer and a single Node server.
 
 > **TL;DR** — 무엇: Three.js로 만든 브라우저용 오픈월드 소셜 RPG(Medici)로, 게임 정적 파일과 WebSocket 멀티플레이어를 Node 서버 하나(`server.cjs`)가 함께 띄운다.
@@ -7,6 +9,15 @@
 > 핵심: `npm install && npm start` 후 `http://localhost:8080`으로 접속하면 되고, WebSocket을 계속 유지해야 해서 Vercel 단독 배포는 안 되며 Northflank·Oracle Cloud·Render 배포 절차가 정리돼 있다.
 
 Three.js 기반 오픈월드 소셜 RPG. WebSocket 멀티플레이어와 통합 서버(`server.cjs`)를 포함합니다.
+
+## 한눈에 보는 동작
+
+<img src="docs/tour/tour.gif" alt="브라우저에서 같이 하는 RPG — 서버 하나가 게임 파일을 보내고, 플레이어끼리의 움직임도 이어 준다" width="960">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tour/map-dark.png">
+  <img src="docs/tour/map-light.png" alt="브라우저에서 같이 하는 RPG — 서버 하나가 게임 파일을 보내고, 플레이어끼리의 움직임도 이어 준다">
+</picture>
 
 ## 요구 사항
 
@@ -138,7 +149,7 @@ VM만 만들면 외부에서 접속이 **막혀 있습니다**. Oracle VCN 방�
 PowerShell에서 (키 파일 경로·IP는 본인 값으로):
 
 ```powershell
-ssh -i "C:\Users\bjkim\Downloads\ssh-key-2026-08-30.key" ubuntu@123.456.789.012
+ssh -i "C:\Users\<user>\Downloads\ssh-key-2026-08-30.key" ubuntu@123.456.789.012
 ```
 
 Oracle 콘솔 → VM → **Public IP address** 확인.
